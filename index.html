@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🎄 粒子圣诞树</title>
+<style>
+*{margin:0;padding:0}
+body{overflow:hidden;background:#000}
+canvas{display:block}
+.text{
+  position:fixed;
+  bottom:80px;
+  left:0;
+  width:100%;
+  color:#fff;
+  text-align:center;
+  font-size:18px;
+  z-index:10;
+  text-shadow:0 0 8px #ffb6c1;
+}
+</style>
+</head>
+<body>
+<div class="text">好想和你过一个圣诞节，不只是一个，是每一个</div>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script>
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,1000);
+camera.position.z=8;
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const count=4000;
+const geo=new THREE.BufferGeometry();
+const positions=new Float32Array(count*3);
+const colors=new Float32Array(count*3);
+const sizes=new Float32Array(count);
+const data=[];
+
+for(let i=0;i<count;i++){
+  const t=i/count;
+  const h=t*4.5;
+  const r=(4.5-h)*0.7;
+  const ang=t*Math.PI*12;
+  const x=r*Math.cos(ang)+(Math.random()-0.5)*0.25;
+  const y=h;
+  const z=r*Math.sin(ang)+(Math.random()-0.5)*0.25;
+  positions[i*3]=x;
+  positions[i*3+1]=y;
+  positions[i*3+2]=z;
+  const c=new THREE.Color();
+  c.setHSL(0.96,0.7,0.85);
+  colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b;
+  sizes[i]=Math.random()*0.18+0.04;
+  data.push({x,y,z,ox:x,oy:y,oz:z,vx:0,vy:0,vz:0});
+}
+geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+const mat=new THREE.PointsMaterial({
+  size:0.15,
+  vertexColors:true,
+  transparent:true,
+  opacity:0.9,
+  blending:THREE.AdditiveBlending,
+  depthWrite:false
+});
+const tree=new THREE.Points(geo,mat);
+scene.add(tree);
+
+function animate(){
+  requestAnimationFrame(animate);
+  const pos=tree.geometry.attributes.position.array;
+  for(let i=0;i<count;i++){
+    const p=data[i];
+    p.vy-=0.0002;
+    p.x+=p.vx; p.y+=p.vy; p.z+=p.vz;
+    p.vx*=0.98; p.vy*=0.98; p.vz*=0.98;
+    pos[i*3]=p.x; pos[i*3+1]=p.y; pos[i*3+2]=p.z;
+  }
+  tree.geometry.attributes.position.needsUpdate=true;
+  tree.rotation.y+=0.0035;
+  renderer.render(scene,camera);
+}
+animate();
+window.addEventListener('resize',()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+})
+</script>
+</body>
+</html>
