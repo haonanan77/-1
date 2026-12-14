@@ -2,93 +2,197 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>🎄 粒子圣诞树</title>
+<title>送你一束花</title>
 <style>
-*{margin:0;padding:0}
-body{overflow:hidden;background:#000}
-canvas{display:block}
-.text{
-  position:fixed;
-  bottom:80px;
-  left:0;
-  width:100%;
-  color:#fff;
-  text-align:center;
-  font-size:18px;
-  z-index:10;
-  text-shadow:0 0 8px #ffb6c1;
-}
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1a1026;
+    overflow: hidden;
+    font-family: "Microsoft YaHei", sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+  }
+  canvas { display: block; }
+  #msg {
+    position: fixed;
+    bottom: 8%;
+    width: 100%;
+    text-align: center;
+    color: #ffd9e8;
+    font-size: 26px;
+    letter-spacing: 4px;
+    opacity: 0;
+    transition: opacity 3s;
+    text-shadow: 0 0 12px rgba(255,120,170,.8);
+  }
+  #name {
+    position: fixed;
+    top: 8%;
+    width: 100%;
+    text-align: center;
+    color: #fff;
+    font-size: 20px;
+    letter-spacing: 3px;
+    opacity: 0;
+    transition: opacity 3s;
+  }
 </style>
 </head>
 <body>
-<div class="text">好想和你过一个圣诞节，不只是一个，是每一个</div>
-<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<canvas id="c"></canvas>
+<div id="name">To：我喜欢的人</div>
+<div id="msg">愿往后的每一天，都有花和你</div>
+
 <script>
-const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,1000);
-camera.position.z=8;
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(window.innerWidth,window.innerHeight);
-document.body.appendChild(renderer.domElement);
+/* ===== 可自定义区域 ===== */
+const TA_NAME = "我喜欢的人";
+const MESSAGE = "愿往后的每一天，都有花和你";
+/* ======================= */
 
-const count=4000;
-const geo=new THREE.BufferGeometry();
-const positions=new Float32Array(count*3);
-const colors=new Float32Array(count*3);
-const sizes=new Float32Array(count);
-const data=[];
+document.getElementById('name').textContent = "To：" + TA_NAME;
+document.getElementById('msg').textContent = MESSAGE;
 
-for(let i=0;i<count;i++){
-  const t=i/count;
-  const h=t*4.5;
-  const r=(4.5-h)*0.7;
-  const ang=t*Math.PI*12;
-  const x=r*Math.cos(ang)+(Math.random()-0.5)*0.25;
-  const y=h;
-  const z=r*Math.sin(ang)+(Math.random()-0.5)*0.25;
-  positions[i*3]=x;
-  positions[i*3+1]=y;
-  positions[i*3+2]=z;
-  const c=new THREE.Color();
-  c.setHSL(0.96,0.7,0.85);
-  colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b;
-  sizes[i]=Math.random()*0.18+0.04;
-  data.push({x,y,z,ox:x,oy:y,oz:z,vx:0,vy:0,vz:0});
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
 }
-geo.setAttribute('position',new THREE.BufferAttribute(positions,3));
-geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
-const mat=new THREE.PointsMaterial({
-  size:0.15,
-  vertexColors:true,
-  transparent:true,
-  opacity:0.9,
-  blending:THREE.AdditiveBlending,
-  depthWrite:false
-});
-const tree=new THREE.Points(geo,mat);
-scene.add(tree);
+resize();
+window.addEventListener('resize', resize);
 
-function animate(){
-  requestAnimationFrame(animate);
-  const pos=tree.geometry.attributes.position.array;
-  for(let i=0;i<count;i++){
-    const p=data[i];
-    p.vy-=0.0002;
-    p.x+=p.vx; p.y+=p.vy; p.z+=p.vz;
-    p.vx*=0.98; p.vy*=0.98; p.vz*=0.98;
-    pos[i*3]=p.x; pos[i*3+1]=p.y; pos[i*3+2]=p.z;
+const flowers = [
+  { color: '#ff6b9d', x: 0.50, y: 0.30, size: 1.15 },
+  { color: '#ff9ebb', x: 0.38, y: 0.36, size: 0.95 },
+  { color: '#c084fc', x: 0.62, y: 0.36, size: 0.95 },
+  { color: '#fbbf24', x: 0.30, y: 0.46, size: 0.80 },
+  { color: '#fb923c', x: 0.70, y: 0.46, size: 0.80 },
+  { color: '#4ade80', x: 0.42, y: 0.50, size: 0.70 },
+  { color: '#60a5fa', x: 0.58, y: 0.50, size: 0.70 },
+];
+
+let progress = 0;
+
+function drawPetal(cx, cy, r, angle, color) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(r * 0.5, -r * 0.6, 0, -r);
+  ctx.quadraticCurveTo(-r * 0.5, -r * 0.6, 0, 0);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawFlower(f, p) {
+  const cx = f.x * W;
+  const cy = f.y * H;
+  const baseR = Math.min(W, H) * 0.045 * f.size;
+  const r = baseR * p;
+
+  // 花茎
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.quadraticCurveTo(cx + (W/2 - cx) * 0.15, cy + H * 0.25 * p, W / 2, H * 0.82);
+  ctx.strokeStyle = '#3f9142';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // 叶子
+  if (p > 0.5) {
+    const lp = (p - 0.5) * 2;
+    ctx.save();
+    ctx.translate(cx, cy + H * 0.15);
+    ctx.scale(lp, lp);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-30, -10, -40, 15);
+    ctx.quadraticCurveTo(-15, 20, 0, 0);
+    ctx.fillStyle = '#4ade80';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(30, -10, 40, 15);
+    ctx.quadraticCurveTo(15, 20, 0, 0);
+    ctx.fill();
+    ctx.restore();
   }
-  tree.geometry.attributes.position.needsUpdate=true;
-  tree.rotation.y+=0.0035;
-  renderer.render(scene,camera);
+
+  // 花瓣（两层）
+  为 (让 layer = 0; layer < 2; layer++) {
+    Const数数 = layer === 0 ? 8 : 6;
+    Constradius = layer === 0 ? r : r * 0.65;
+    Constoffset = layer === 0 ? 0 : 数学.没有 / 数数;
+    为 (让 我 = 0; 我 < 数数; 我++) {
+      Constangle = (数学.没有 * 2 / 数数) * 我 + offset;
+      drawPetal(cx, cy, radius, angle, f.颜色);
+    }
+  }
+
+  // 花心
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.28, 0, 数学.没有 * 2);
+  CTX.fillStyle = 现在我们要做的是;
+  CTX.填满();
 }
-animate();
-window.addEventListener('resize',()=>{
-  camera.aspect=window.innerWidth/window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth,window.innerHeight);
-})
-</script>
-</body>
+
+功能 drawBouquet() {
+  CTX.clearRect(0, 0, W, H);
+
+  花.foreach((f, 我) => {
+    开始 = 我 * 0.12;
+    时间 = 数学.最大值(0, 数学.最小值(1, (进步 - 开始) / 0.6));
+    如果 (p > 0) drawFlower(f, easeOut(p));
+  });
+
+  // 束口丝带
+  如果 (进步 > 1.2) {
+    其他 = 数学.最小值(1, (进步 - 1.2) / 0.5);
+    CTX.保存();
+    CTX.globalAlpha = 没有;
+    CTX.翻译(W / 2, H * 0.82);
+    CTX.beginPath();
+    CTX.moveto(-45, 0);
+    CTX.没有(45, 0);
+    CTX.没有(30, 22);
+    CTX.没有(-30, 22);
+    CTX.closePath();
+    CTX.fillStyle = '#ff6b9d';
+    CTX.填满();
+    // 蝴蝶结
+    CTX.beginPath();
+    CTX.moveto(0, 11);
+    CTX.现在,我们可以看到一个新的(-35, -12, -22, 18);
+    CTX.现在,我们可以看到一个新的(-8, 20, 0, 11);
+    CTX.现在,我们可以看到一个新的(35, -12, 22, 18);
+    CTX.现在,我们可以看到一个新的(8, 20, 0, 11);
+    CTX.fillStyle = '#ff4d88';
+    CTX.填满();
+    CTX.还原();
+  }
+}
+
+功能 easeOut(t) { 返回 1 - 数学.pow(1 - t, 3); }
+
+让 最后的 = 0;
+功能 循环播放(TS) {
+  如果 (!最后的) 最后的 = TS;
+  没有 = (TS - 最后的如果 / 1000;
+  最后的 = 进步;
+  如果 (进步 < 2) 进步 += DT * 0.8;
+  drawBouquet();
+  如果 (进步 > 1.5) {
+    文档.getElementById(姓名).风格.不透明度 = 1;
+    文档.getElementById(没有任何的).风格.不透明度 = 1;
+  }
+  requestAnimationFrame(循环播放);
+}
+requestAnimationFrame(循环播放);
+</剧本>
+</身体>
 </html>
